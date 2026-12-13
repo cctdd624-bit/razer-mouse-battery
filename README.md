@@ -1,18 +1,21 @@
 # Razer Mouse Battery
 
-A small Windows tray app that shows the battery percentage of your Razer mouse. Works without Synapse, admin rights or a running Python installation. No account, telemetry or network access.
+Check your Razer mouse battery in a Windows desktop window or directly in the system tray. The Windows builds run without Synapse, administrator rights or a separate Python installation.
 
 [Русский](README.ru.md) · [Supported mouse models](#supported-mouse-models) · [MIT license](LICENSE)
 
-![Animated preview of four tray states. A green bar shows battery power, a lightning bolt marks charging, a red bar marks low battery, and a question mark indicates sleep.](docs/tray.gif)
+![The dashboard shows the mouse model, charge, connection, update time and preferences.](docs/dashboard.png)
 
 ## Get started
 
 1. Open **Releases** and download **RazerMouseBattery.exe** for Windows x64. If your temporary directory is unavailable, choose **RazerMouseBattery-folder-x64.zip** and extract the entire folder.
-2. Run **RazerMouseBattery.exe**. If the icon is hidden, open the tray overflow and drag it to the taskbar.
-3. Hover for the model, charge and connection. Click to refresh. Right-click for alerts or **Quit**.
+2. Run **RazerMouseBattery.exe**. Select the arrow next to the model to switch between connected mice. The same illustration represents every model.
+3. Use **Refresh** or **F5** for a fresh reading. Change the interval, low battery alerts and language in the window. Preferences are saved locally in `%LOCALAPPDATA%\RazerMouseBattery\settings.json`.
+4. Close the window or press **Esc** to keep monitoring in the tray. Click the tray icon to reopen and refresh. To exit, right-click the icon and choose **Quit**.
 
-The app polls every 60 seconds. Alerts fire once at **20%** and **10%**, then reset at **25%**. Charging suppresses alerts when the device reports that state. Settings and last-seen values last until exit. To start at sign-in, place a shortcut in `shell:startup`.
+![Animated preview of four tray states. A green bar shows battery power, a lightning bolt marks charging, a red bar marks low battery, and a question mark indicates sleep.](docs/tray.gif)
+
+The default interval is 60 seconds. Alerts fire once at **20%** and **10%**, then reset at **25%**. Charging suppresses alerts when the device reports that state. Last-seen values last until exit. For a quiet start at sign-in, place a shortcut with the `--tray` argument in `shell:startup`.
 
 ## Supported mouse models
 
@@ -51,12 +54,13 @@ To report a missing device, use the **Mouse compatibility** issue form.
 .\RazerMouseBattery.exe --once
 .\RazerMouseBattery.exe --probe
 .\RazerMouseBattery.exe --list
+.\RazerMouseBattery.exe --tray
 .\RazerMouseBattery.exe --interval 30 --no-alerts --lang en
 ```
 
 `--once` returns 0 if at least one mouse reports a level and 1 otherwise. `--probe` prints model and protocol details without HID paths or serial numbers. Use `python razer_mouse.py --probe` for redirected output. The EXE uses the parent console when available.
 
-The interval accepts 5–86400 seconds. The UI follows the Windows language, with English and Russian available via `--lang en` or `--lang ru`. Starting another copy refreshes the running one. Quit first to change startup flags.
+The interval accepts 5–86400 seconds. The first launch follows the Windows language. Command-line options override saved preferences for the current launch. Opening the app again brings back the existing window. Use `--tray` to start hidden or refresh the running app in the background.
 
 ## Build from source
 
@@ -70,6 +74,6 @@ python -m pip install -r requirements-build.txt
 .\build.ps1 -Folder
 ```
 
-Both builds run the tests and EXE self-check. Use `.\package.ps1` to build both variants and generate the release ZIP and checksums in `dist`. Run the app from source with `python razer_mouse.py` or run only the tests with `python -m unittest discover -s tests -v`. The app uses the Python standard library and Windows APIs. PyInstaller is only needed for packaging.
+Both builds run the tests and EXE self-check. Use `.\package.ps1` to build both variants and generate the release ZIP and checksums in `dist`. Run the app from source with `python razer_mouse.py` or run only the tests with `python -m unittest discover -s tests -v`. The dashboard uses Tkinter and Pillow. Use a standard Windows Python installation with Tcl/Tk enabled. PyInstaller is only needed for packaging.
 
 This independent project is not affiliated with Razer. Brand names identify compatible hardware.

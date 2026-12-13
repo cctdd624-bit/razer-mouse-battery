@@ -10,8 +10,13 @@ try {
     $runtimeLicense = python -c "from pathlib import Path; import sys; print(Path(sys.base_prefix) / 'LICENSE.txt')"
     New-Item -ItemType Directory -Force -Path 'build' | Out-Null
     Copy-Item -LiteralPath $runtimeLicense -Destination 'build\Python-LICENSE.txt' -Force
+    $pillowLicense = python -c "from importlib.metadata import distribution; d=distribution('Pillow'); print(next(d.locate_file(f) for f in d.files if f.name=='LICENSE'))"
+    if ($LASTEXITCODE -ne 0) { throw 'Install requirements-build.txt before building' }
+    Copy-Item -LiteralPath $pillowLicense -Destination 'build\Pillow-LICENSE.txt' -Force
     python -m PyInstaller --noconfirm $format --noconsole --noupx --name RazerMouseBattery `
         --icon "$PSScriptRoot\assets\app.ico" `
+        --add-data "$PSScriptRoot\assets\app.ico:assets" --add-data "$PSScriptRoot\assets\mouse.png:assets" `
+        --add-data "$PSScriptRoot\build\Pillow-LICENSE.txt:." `
         --add-data "$PSScriptRoot\LICENSE:." --add-data "$PSScriptRoot\build\Python-LICENSE.txt:." `
         --specpath build --distpath dist --workpath build .\razer_mouse.py
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

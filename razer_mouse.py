@@ -1,4 +1,4 @@
-"""Razer Mouse Battery — one Windows tray indicator per mouse model."""
+"""Razer Mouse Battery dashboard and Windows tray indicators."""
 import argparse
 import ctypes
 import math
@@ -10,6 +10,7 @@ import time
 from ctypes import wintypes as w
 
 import battery
+import preferences
 from battery import GUID, HANDLE, kernel32, read_devices
 from models import BY_PID, MODELS, VERSION
 
@@ -35,12 +36,6 @@ user32.GetThreadDesktop.argtypes = [w.DWORD]
 user32.GetThreadDesktop.restype = HANDLE
 user32.GetSystemMetrics.argtypes = [ctypes.c_int]
 user32.GetSystemMetrics.restype = ctypes.c_int
-user32.GetMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT]
-user32.GetMessageW.restype = w.BOOL
-user32.TranslateMessage.argtypes = [ctypes.POINTER(w.MSG)]
-user32.TranslateMessage.restype = w.BOOL
-user32.DispatchMessageW.argtypes = [ctypes.POINTER(w.MSG)]
-user32.DispatchMessageW.restype = ctypes.c_ssize_t
 user32.PostQuitMessage.argtypes = [ctypes.c_int]
 user32.PostQuitMessage.restype = None
 user32.KillTimer.argtypes = [w.HWND, ctypes.c_size_t]
@@ -167,6 +162,7 @@ _icons = {}
 _history = {}
 _results = queue.Queue()
 _wndproc = None
+_dashboard = None
 _language = "ru" if kernel32.GetUserDefaultUILanguage() & 0x3ff == 0x19 else "en"
 
 
@@ -440,9 +436,11 @@ def _sync(result):
         state["result"] = value
         if value is not None:
             state["last_good"] = value.percent
-            state["last_seen"] = time.strftime("%H:%M")
+            state["last_seen"] = time.strftime("%H:%M:%S")
         _render_current(state)
         _check_alert(state)
+    if _dashboard:
+        _dashboard.request_draw()
 
 
 def _accept_result(hwnd):
@@ -452,6 +450,7 @@ def _accept_result(hwnd):
         return
     user32.KillTimer(hwnd, POLL_TIMER_ID)
     _state["polling"] = False
+    _state["updated"] = time.strftime("%H:%M:%S")
     _sync(result)
 
 
@@ -464,6 +463,9 @@ def _refresh():
         _accept_result(hwnd)
         return
     _state["polling"] = True
+    _state["error"] = None
+    if _dashboard:
+        _dashboard.request_draw()
 
     def poll():
         try:
@@ -481,10 +483,41 @@ def _refresh():
         worker.start()
     except RuntimeError as error:
         _state["polling"] = False
+        _state["error"] = tr("Could not start refresh", "Не удалось запустить обновление")
         print(f"Ошибка запуска опроса: {error}", file=sys.stderr)
         return
     _state["worker"] = worker
     user32.SetTimer(hwnd, POLL_TIMER_ID, 500, None)
+
+
+def _set_preference(key, value):
+    global _language
+    _state["error"] = None
+    if key == "interval":
+        if not user32.SetTimer(_state["hwnd"], TIMER_ID, int(value * 1000), None):
+            _state["error"] = tr("Could not change interval", "Не удалось изменить интервал")
+            if _dashboard:
+                _dashboard.request_draw()
+            return
+    _state[key] = value
+    if key == "language":
+        _language = value
+        for item in _device_states():
+            _render_current(item)
+    try:
+        preferences.save(key, value)
+    except OSError:
+        _state["error"] = tr("Settings apply until exit", "Настройки действуют до выхода")
+    if _dashboard:
+        _dashboard.request_draw()
+
+
+def _show_dashboard(tray_id=None):
+    if _dashboard:
+        selected = next((s["label"] for s in _device_states()
+                         if s["nid"].uID == tray_id), None)
+        _dashboard.request_open(selected)
+    _refresh()
 
 
 def _menu():
@@ -493,6 +526,7 @@ def _menu():
         current_status = state.get("text") or state["label"]
         user32.AppendMenuW(menu, 0x0001, 0, current_status)  # MF_GRAYED
     user32.AppendMenuW(menu, 0x0800, 0, "")               # MF_SEPARATOR
+    user32.AppendMenuW(menu, 0x0000, 4, tr("Open window", "Открыть окно"))
     user32.AppendMenuW(menu, 0x0000, 1, tr("Refresh", "Обновить"))
     user32.AppendMenuW(menu, 8 if _state["alerts"] else 0, 3, tr("Low battery alerts", "Уведомления о заряде"))
     user32.AppendMenuW(menu, 0x0000, 2, tr("Quit", "Выход"))
@@ -505,7 +539,9 @@ def _menu():
     if choice == 1:
         _refresh()
     elif choice == 3:
-        _state["alerts"] = not _state["alerts"]
+        _set_preference("alerts", not _state["alerts"])
+    elif choice == 4:
+        _show_dashboard()
     elif choice == 2:
         user32.DestroyWindow(_state["hwnd"])
 
@@ -538,7 +574,7 @@ def _wnd_proc(hwnd, msg, wparam, lparam):
         return 0
     if msg == WM_TRAY:
         if lparam == WM_LBUTTONUP:
-            _refresh()
+            _show_dashboard(wparam)
         elif lparam == WM_RBUTTONUP:
             _menu()
         return 0
@@ -547,6 +583,8 @@ def _wnd_proc(hwnd, msg, wparam, lparam):
             _refresh()
         elif wparam == 2:
             user32.DestroyWindow(hwnd)
+        elif wparam == 4:
+            _show_dashboard()
         return 0
     if msg == WM_TIMER and wparam == TIMER_ID:
         _refresh()
@@ -560,13 +598,14 @@ def _wnd_proc(hwnd, msg, wparam, lparam):
             nid = state.get("nid")
             if nid:
                 shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(nid))
-        user32.PostQuitMessage(0)
+        if not _dashboard:
+            user32.PostQuitMessage(0)
         return 0
     return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
 
 
-def run_tray(interval, alerts=True):
-    global _wndproc, WM_TASKBARCREATED
+def run_tray(interval, alerts=True, start_hidden=False):
+    global _wndproc, WM_TASKBARCREATED, _dashboard
 
     if hasattr(user32, "SetThreadDpiAwarenessContext"):
         user32.SetThreadDpiAwarenessContext(HANDLE(-4))
@@ -576,7 +615,7 @@ def run_tray(interval, alerts=True):
     hwnd = None
     registered = False
     try:
-        # Защита от запуска второй копии: шлём сигнал обновления существующей и выходим
+        # A second launch opens the existing window unless --tray was requested.
         mutex = kernel32.CreateMutexW(None, False, "Local\\RazerMouseBatteryTrayMutex")
         error = ctypes.get_last_error()
         if not mutex:
@@ -584,11 +623,12 @@ def run_tray(interval, alerts=True):
         if error == 183:  # ERROR_ALREADY_EXISTS
             existing_hwnd = user32.FindWindowW("RazerMouseBatteryTray", "Razer Mouse Battery")
             if existing_hwnd:
-                user32.PostMessageW(existing_hwnd, WM_COMMAND, 1, 0)
+                user32.PostMessageW(existing_hwnd, WM_COMMAND, 1 if start_hidden else 4, 0)
             return
 
         _state["interval"] = interval
         _state["alerts"] = alerts
+        _state["language"] = _language
         _wndproc = WNDPROC(_wnd_proc)
         WM_TASKBARCREATED = user32.RegisterWindowMessageW("TaskbarCreated")
         wc = WNDCLASSW()
@@ -604,19 +644,16 @@ def run_tray(interval, alerts=True):
             raise ctypes.WinError(ctypes.get_last_error())
         _state["hwnd"] = hwnd
 
+        from dashboard import Dashboard
+        _dashboard = Dashboard(_state, _device_states, tr, _refresh, _set_preference)
         _sync({})
         _refresh()
         if not user32.SetTimer(hwnd, TIMER_ID, int(interval * 1000), None):
             raise ctypes.WinError(ctypes.get_last_error())
-        msg = w.MSG()
-        while True:
-            status = user32.GetMessageW(ctypes.byref(msg), None, 0, 0)
-            if status == -1:
-                raise ctypes.WinError(ctypes.get_last_error())
-            if status == 0:
-                break
-            user32.TranslateMessage(ctypes.byref(msg))
-            user32.DispatchMessageW(ctypes.byref(msg))
+        if not start_hidden:
+            _dashboard.show()
+        # Tk's Windows event loop also dispatches the tray window and native timers.
+        _dashboard.root.mainloop()
     except Exception as error:
         user32.MessageBoxW(None, str(error), "Razer Mouse Battery", 0x10)
         return 1
@@ -624,6 +661,9 @@ def run_tray(interval, alerts=True):
         _state["closing"] = True
         if hwnd and not _state.get("destroyed", False):
             user32.DestroyWindow(hwnd)
+        if _dashboard:
+            _dashboard.root.destroy()
+            _dashboard = None
         for state in _device_states():
             if state["icon"]:
                 user32.DestroyIcon(state["icon"])
@@ -672,14 +712,16 @@ def _interval(value):
 def main():
     global _language
     _fix_stdout()
+    prefs = preferences.load()
     parser = argparse.ArgumentParser(description="Razer Mouse Battery for Windows")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--selftest", action="store_true", help="check the protocol without touching hardware")
     modes.add_argument("--probe", action="store_true", help="print model and protocol diagnostics")
     modes.add_argument("--once", action="store_true", help="print current mouse readings")
     modes.add_argument("--list", action="store_true", help="list model profiles")
-    parser.add_argument("--lang", choices=("en", "ru"), default=_language)
-    parser.add_argument("--interval", type=_interval, default=60, help="poll interval, 5 to 86400 seconds")
+    parser.add_argument("--lang", choices=("en", "ru"), default=prefs.get("language", _language))
+    parser.add_argument("--interval", type=_interval, default=prefs.get("interval", 60), help="poll interval, 5 to 86400 seconds")
+    parser.add_argument("--tray", action="store_true", help="start with the dashboard hidden")
     parser.add_argument("--no-alerts", action="store_true", help="start with alerts disabled")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args()
@@ -704,7 +746,8 @@ def main():
         if not readings:
             print(tr("No compatible Razer mouse found.", "Совместимая мышь Razer не найдена."))
         return 0 if any(readings.values()) else 1
-    return run_tray(args.interval, alerts=not args.no_alerts)
+    return run_tray(args.interval, alerts=prefs.get("alerts", True) and not args.no_alerts,
+                    start_hidden=args.tray)
 
 
 if __name__ == "__main__":

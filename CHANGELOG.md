@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1.0
+
+- View the live battery percentage, connection, charging state and last update in a new desktop window. Switch between detected mouse models from the model selector.
+- Adjust refresh timing, alerts and language directly in the window. Windows saves your choices locally.
+- Click the tray icon to reopen the window. Use **F5** to refresh, **Esc** to hide or `--tray` to start in the background.
+- Both the standalone EXE and the extracted ZIP include the dashboard.
+
 ## 1.0.1
 
 - The Windows executable and its shortcuts have a dedicated mouse-and-battery icon.
