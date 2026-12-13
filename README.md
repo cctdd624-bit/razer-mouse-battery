@@ -9,7 +9,7 @@ Check your Razer mouse battery in a Windows desktop window or directly in the sy
 ## Get started
 
 1. Open **Releases** and download **RazerMouseBattery.exe** for Windows x64. If your temporary directory is unavailable, choose **RazerMouseBattery-folder-x64.zip** and extract the entire folder.
-2. Run **RazerMouseBattery.exe**. Select the arrow next to the model to switch between connected mice. The same illustration represents every model.
+2. Run **RazerMouseBattery.exe**. Use the arrow next to the model to switch between connected mice. The photo changes with the selected model, even offline. The app shows a standard finish for each profile. It cannot detect the shell color.
 3. Use **Refresh** or **F5** for a fresh reading. Change the interval, low battery alerts and language in the window. Preferences are saved locally in `%LOCALAPPDATA%\RazerMouseBattery\settings.json`.
 4. Close the window or press **Esc** to keep monitoring in the tray. Click the tray icon to reopen and refresh. To exit, right-click the icon and choose **Quit**.
 
@@ -76,4 +76,4 @@ python -m pip install -r requirements-build.txt
 
 Both builds run the tests and EXE self-check. Use `.\package.ps1` to build both variants and generate the release ZIP and checksums in `dist`. Run the app from source with `python razer_mouse.py` or run only the tests with `python -m unittest discover -s tests -v`. The dashboard uses Tkinter and Pillow. Use a standard Windows Python installation with Tcl/Tk enabled. PyInstaller is only needed for packaging.
 
-This independent project is not affiliated with Razer. Brand names identify compatible hardware.
+This independent project is not affiliated with Razer. Brand names identify compatible hardware. See [product image credits](docs/product-images.md) for sources and attribution.

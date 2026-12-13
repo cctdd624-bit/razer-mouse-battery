@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 VID = 0x1532
 
 

@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.2.0
+
+- The dashboard shows a separate product image for each of the 41 mouse profiles, the HyperPolling Wireless Dongle and the Mouse Dock Pro.
+- Changing the selection updates the photo immediately. Both Windows builds include the images for offline use. Unknown devices retain the generic illustration.
+
 ## 1.1.0
 
 - View the live battery percentage, connection, charging state and last update in a new desktop window. Switch between detected mouse models from the model selector.

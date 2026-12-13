@@ -4,11 +4,18 @@ from ctypes import wintypes as w
 from functools import lru_cache
 import os
 from pathlib import Path
+import re
 import tkinter as tk
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
+from models import MODELS
+
 ASSETS = Path(__file__).parent / "assets"
+MODEL_IMAGES = {
+    model.name: re.sub(r"[^a-z0-9]+", "-", model.name.lower()).strip("-") + ".webp"
+    for model in MODELS
+}
 FONTS = Path(os.environ["WINDIR"]) / "Fonts"
 WIDTH, HEIGHT = 778, 558
 BG = "#0e1116"
@@ -57,14 +64,27 @@ class Drawing:
         self.text(x, y, glyph, size, color, "icons", "mm")
 
 
-def _make_hero(art, scale):
+def _image_path(label):
+    # Unlisted HID devices can carry a recognized model name followed by " [ABCD]".
+    name = re.sub(r" \[[0-9a-fA-F]{4}\]$", "", label)
+    filename = MODEL_IMAGES.get(name)
+    return ASSETS / "models" / filename if filename else ASSETS / "mouse.png"
+
+
+def _make_hero(path, scale):
     surface = Drawing(734, 250, BG, scale)
     p = surface.p
     card = Image.new("RGB", surface.image.size, HERO)
-    photo = art.resize((p(375), p(250)), Image.Resampling.LANCZOS)
-    fade = Image.new("L", (photo.width, 1))
-    fade.putdata([min(255, round(255 * x / p(56))) for x in range(photo.width)])
-    card.paste(photo, (card.width - photo.width, 0), fade.resize(photo.size))
+    for candidate in dict.fromkeys((path, ASSETS / "mouse.png")):
+        try:
+            with Image.open(candidate) as art:
+                photo = art.convert("RGB").resize((p(375), p(250)), Image.Resampling.LANCZOS)
+        except (OSError, ValueError):
+            continue
+        fade = Image.new("L", (photo.width, 1))
+        fade.putdata([min(255, round(255 * x / p(56))) for x in range(photo.width)])
+        card.paste(photo, (card.width - photo.width, 0), fade.resize(photo.size))
+        break
     mask = Image.new("L", card.size)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, card.width - 1, card.height - 1),
                                            radius=p(18), fill=255)
@@ -101,6 +121,7 @@ class Dashboard:
         self.surface = tk.Label(self.root, bg=BG, bd=0, highlightthickness=0)
         self.surface.place(x=0, y=0, relwidth=1, relheight=1)
         self.hero = None
+        self.hero_key = None
         self.root.update_idletasks()
         native = ctypes.WinDLL("user32")
         native.GetParent.argtypes = [w.HWND]
@@ -344,13 +365,15 @@ class Dashboard:
             self.render_scale = 2 if new_scale <= 1.5 else 3
             width, height = round(WIDTH * self.scale), round(HEIGHT * self.scale)
             self.root.geometry(f"{width}x{height}")
-            with Image.open(ASSETS / "mouse.png") as original:
-                self.hero = _make_hero(original.convert("RGB"), self.render_scale)
         self.active_keys = set()
         current = next((s for s in devices if s["label"] == self.selected), None)
         if current is None:
             current = next((s for s in devices if s["result"]), devices[0])
             self.selected = current["label"]
+        hero_key = (_image_path(current["label"]), self.render_scale)
+        if self.hero_key != hero_key:
+            self.hero = _make_hero(*hero_key)
+            self.hero_key = hero_key
         d = Drawing(WIDTH, HEIGHT, BG, self.render_scale)
         self._draw_mouse(d, current, len(devices) > 1)
         self._draw_options(d)

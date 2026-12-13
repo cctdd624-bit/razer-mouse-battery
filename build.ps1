@@ -16,6 +16,8 @@ try {
     python -m PyInstaller --noconfirm $format --noconsole --noupx --name RazerMouseBattery `
         --icon "$PSScriptRoot\assets\app.ico" `
         --add-data "$PSScriptRoot\assets\app.ico:assets" --add-data "$PSScriptRoot\assets\mouse.png:assets" `
+        --add-data "$PSScriptRoot\assets\models:assets\models" `
+        --add-data "$PSScriptRoot\docs\product-images.md:." `
         --add-data "$PSScriptRoot\build\Pillow-LICENSE.txt:." `
         --add-data "$PSScriptRoot\LICENSE:." --add-data "$PSScriptRoot\build\Python-LICENSE.txt:." `
         --specpath build --distpath dist --workpath build .\razer_mouse.py
