@@ -11,7 +11,7 @@ try {
     New-Item -ItemType Directory -Force -Path 'build' | Out-Null
     Copy-Item -LiteralPath $runtimeLicense -Destination 'build\Python-LICENSE.txt' -Force
     python -m PyInstaller --noconfirm $format --noconsole --noupx --name RazerMouseBattery `
-        --icon "$PSScriptRoot\assets\battery.ico" `
+        --icon "$PSScriptRoot\assets\app.ico" `
         --add-data "$PSScriptRoot\LICENSE:." --add-data "$PSScriptRoot\build\Python-LICENSE.txt:." `
         --specpath build --distpath dist --workpath build .\razer_mouse.py
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

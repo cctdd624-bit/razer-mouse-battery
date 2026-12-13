@@ -4,7 +4,7 @@ A small Windows tray app that shows the battery percentage of your Razer mouse. 
 
 [Русский](README.ru.md) · [Supported mouse models](#supported-mouse-models) · [MIT license](LICENSE)
 
-![Four tray states rendered by the app. A green bar shows 84%, a lightning bolt marks charging at 48%, a red bar marks 9%, and a question mark indicates sleep.](docs/tray.png)
+![Animated preview of four tray states. A green bar shows battery power, a lightning bolt marks charging, a red bar marks low battery, and a question mark indicates sleep.](docs/tray.gif)
 
 ## Get started
 
