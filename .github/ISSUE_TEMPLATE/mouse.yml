@@ -1,0 +1,42 @@
+name: Mouse compatibility
+description: Report a working or unsupported mouse or an incorrect reading.
+title: "[Mouse] "
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Exact model and edition
+      placeholder: DeathAdder V3 Pro
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Connection
+      options:
+        - USB cable
+        - Stock receiver
+        - HyperPolling Wireless Dongle
+        - Mouse Dock Pro
+        - Bluetooth
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Windows and app versions
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the percentage, charging state and whether Synapse was open.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional diagnostics
+      description: Run RazerMouseBattery.exe --probe and review the output. Remove personal identifiers, serials, paths and Bluetooth addresses.
+      render: text
