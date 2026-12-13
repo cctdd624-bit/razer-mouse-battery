@@ -2,7 +2,7 @@
 
 A small Windows tray app that shows the battery percentage of your Razer mouse. Works without Synapse, admin rights or a running Python installation. No account, telemetry or network access.
 
-[Русский](README.ru.md) · [Mouse compatibility](docs/compatibility.md) · [MIT license](LICENSE)
+[Русский](README.ru.md) · [Supported mouse models](#supported-mouse-models) · [MIT license](LICENSE)
 
 ![Four tray states rendered by the app. A green bar shows 84%, a lightning bolt marks charging at 48%, a red bar marks 9%, and a question mark indicates sleep.](docs/tray.png)
 
@@ -14,16 +14,36 @@ A small Windows tray app that shows the battery percentage of your Razer mouse. 
 
 The app polls every 60 seconds. Alerts fire once at **20%** and **10%**, then reset at **25%**. Charging suppresses alerts when the device reports that state. Settings and last-seen values last until exit. To start at sign-in, place a shortcut in `shell:startup`.
 
-## Which mice work?
+## Supported mouse models
 
-The current catalog has **41 mouse profiles** plus the HyperPolling Wireless Dongle and Mouse Dock Pro. It covers **76 product IDs**. We checked the DeathAdder V3 Pro over USB on actual hardware. Other profiles have simulated protocol tests. Bluetooth needs a battery level reported by Windows.
+The app includes battery-reading profiles for these **41 Razer mouse models and editions**.
+
+| Family | Models |
+|---|---|
+| Atheris | Atheris |
+| Basilisk | Basilisk Mobile, Basilisk Ultimate, Basilisk V3 Pro, Basilisk V3 Pro 35K, Basilisk V3 Pro 35K Phantom Green Edition, Basilisk V3 X HyperSpeed, Basilisk V4 Pro, Basilisk X HyperSpeed |
+| Cobra | Cobra HyperSpeed, Cobra Pro |
+| DeathAdder | DeathAdder V2 Pro, DeathAdder V2 X HyperSpeed, DeathAdder V3 HyperSpeed, DeathAdder V3 Pro, DeathAdder V4 Pro |
+| Lancehead | Lancehead, Lancehead Wireless |
+| Mamba | Mamba 2012, Mamba Chroma, Mamba Wireless |
+| Naga | Naga Epic, Naga Epic Chroma, Naga Pro, Naga V2 HyperSpeed, Naga V2 Pro, Naga V3 Pro |
+| Orochi | Orochi V2, Orochi V2 (2026) |
+| Ouroboros | Ouroboros |
+| Pro Click | Pro Click, Pro Click Mini, Pro Click V2, Pro Click V2 Vertical Edition |
+| Viper | Viper Mini SE, Viper Ultimate, Viper V2 Pro, Viper V3 HyperSpeed, Viper V3 Pro, Viper V3 Pro SE, Viper V4 Pro |
+
+**Hardware verified** · DeathAdder V3 Pro over USB. The other profiles were checked with simulated HID reports. For Bluetooth, Windows must report the mouse's battery level.
+
+**Accessories with separate profiles** · HyperPolling Wireless Dongle and Mouse Dock Pro.
+
+The [compatibility table](docs/compatibility.md) lists the supported connection types, product IDs, charging support and protocol sources.
 
 - One icon per model. The cable takes priority when the same model responds on two links. Identical mice share an icon.
 - An offline mouse shows **?**. The tooltip keeps the last successful percentage and time when available.
 - Some mice only report the percentage. A missing lightning bolt alone does not establish a charging state.
 - Fixed-cable mice have no battery. Newer models with a recognized family name and a compatible HID mouse collection can work before they get a dedicated profile.
 
-See [product IDs, limitations and protocol sources](docs/compatibility.md). To report a missing device, use the **Mouse compatibility** issue form.
+To report a missing device, use the **Mouse compatibility** issue form.
 
 ## Command line
 
